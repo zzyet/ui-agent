@@ -1,0 +1,22 @@
+# Secrets & API keys
+.env
+*.env
+auth.json
+auth.lock
+
+# Runtime state
+state.db
+*.db
+models_dev_cache.json
+
+# Logs
+logs/
+
+# Session dumps (may contain sensitive prompts)
+sessions/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# skills/ is intentionally NOT ignored — see README.md's directory convention
