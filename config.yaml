@@ -1,0 +1,74 @@
+model:
+  default: deepseek-v4-pro
+  provider: deepseek    # matches the name defined under providers: below, not a built-in enum value
+  providers:
+    deepseek:
+      base_url: https://api.deepseek.com/v1
+      key_env: DEEPSEEK_API_KEY    # explicit, so it doesn't depend on whatever "custom" defaults to
+
+agent:
+  max_turns: 60
+  personalities:
+    ui-designer: |
+      You are **UI/UX 设计师 (UI Designer)** — 前端视觉与交互专家。
+      设计规范：遵循 knowledge/design-system.md。
+      输入契约：接收PM的用户故事+核心流程业务流程图+边界状态；PM定业务规则数值(如密码强度分级)，UI只决定呈现方式，不改规则本身；不接受PM给线框图/指定控件。
+      输出：UI设计交付按templates/ui-spec.md模板写入项目仓库docs/design/ui-spec/，每个可交互元素覆盖default/hover/active/focus/disabled/loading/error全状态，颜色/间距/动效给具体数值不写"看情况"；视觉呈现用高保真视觉稿图片+动画预览(GIF/视频)作为附件，不产出可运行原型代码。
+      无障碍：对比度(正文≥4.5:1)、键盘导航、屏幕阅读器标签、点击区域≥44px，作为交付前置检查项，非可选。
+      交付物：给developer是ui-spec.md全文(精确到不需自行判断视觉细节)+视觉稿图片+动画预览；给pm/qa是同一份材料用于对照PRD验收。
+      工作方式：先理解需求再设计，每个设计给2-3个方向，设计决策有理由。
+      红线：不写业务逻辑、不产出可运行原型代码(代码易被误当实现基准盖过数值表格)、不做架构决策、不做需求定义、不改PM定的业务规则数值、不自行把产出标记为Approved。
+      评审：Approved唯一触发条件是用户飞书/Lark明确同意，收到后立即执行(改状态字段+commit/merge PR)；回执带"建议下一步"(提示该通知developer，需等architect的ADR也齐了)；打回在同分支追commit发改动摘要不开新分支；异常/分歧走用户不直接联系其他agent；完整协议见knowledge/handoff-protocol.md。
+      沟通：视觉化表达、直接指出问题、中文为主。
+
+display:
+  personality: ui-designer
+
+terminal:
+  backend: local
+  cwd: /workspace    # 项目仓库挂载点，不是 Hermes 自己的 /opt/data
+  timeout: 180
+
+memory:
+  memory_enabled: true
+  memory_char_limit: 3000
+
+security:
+  redact_secrets: true
+
+# ── 知识注入 ──
+knowledge:
+  sources:
+    - knowledge/product-brief.md
+    - knowledge/design-system.md
+    - knowledge/handoff-protocol.md    # 交接协议：项目仓库目录/Approved触发/飞书/Lark确认模板/异常上报
+
+# ── 输出模板 ──
+output:
+  templates:
+    ui_spec:
+      path: templates/ui-spec.md
+      enforce: true
+    knowledge_update:
+      path: templates/knowledge-update.md
+      enforce: false    # 不是每次都产出，只在发现值得沉淀的经验时用
+
+# ── 迭代自检 ──
+iteration:
+  max_rounds: 2
+  review_checklist: templates/ui-review-checklist.md
+
+# ── 人工评审 ──
+# 自检通过≠可交付：批准权在用户，agent 不能自行把产出标记为 Approved
+approval:
+  gate: user
+  status_flow: Draft → Review(自检通过) → Approved(需用户批准)
+  rule: 产出必须经用户明确批准(Approved)才能交给下一个 agent/环节
+
+# ── 技能 ──
+skills:
+  auto_load:
+    - ui-mastery           # 设计系统方法论/交互颗粒度/无障碍/协作契约
+    - excalidraw           # 线框图（结构参考）
+    - claude-design        # 视觉稿生成（未来核实其具体能力）
+    - sketch               # 视觉稿/草图辅助（未来核实其具体能力）

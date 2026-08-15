@@ -1,0 +1,1 @@
+../../shared/knowledge/product-brief.md
